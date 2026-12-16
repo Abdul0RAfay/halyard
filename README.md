@@ -63,7 +63,7 @@ npm run seed
 
 Publishing checks the graph: one trigger, every step reachable, no loop, required fields filled, and both paths of each condition connected. The published copy is a version. Draft edits do not change it. Test run executes the draft. Run now and incoming triggers execute the published version.
 
-The same idempotency key cannot create a second run of a workflow. Forms send a submission id. Webhooks use the `Idempotency-Key` header, or a hash of the body when the header is absent. A schedule slot is one key, so the hourly cron does not run the same Monday report twice. Run now uses its own key and does not consume the slot.
+The same idempotency key cannot create a second run of a workflow. Forms send a submission id. Webhooks use the `Idempotency-Key` header, or a hash of the body when the header is absent. A schedule slot is one key, so a later check does not run the same Monday report twice. Run now uses its own key and does not consume the slot.
 
 A retry continues from steps that failed. Steps that already succeeded are not called again. Leads, rows, messages, tasks, and outbox emails are also unique per run and step, so a crash between the write and the step log does not duplicate them.
 
@@ -93,6 +93,6 @@ Signed-in: `/app`, `/app/workflows`, `/app/workflows/[id]`, `/app/runs`, `/app/r
 
 API: `/api/auth/[...nextauth]`, `/api/hooks/[workflowId]`, `/api/cron`, `/api/reports/[id]/csv`.
 
-`vercel.json` calls `GET /api/cron` every hour with `Authorization: Bearer CRON_SECRET`. If the secret is unset, the route returns 503. Each workspace is checked in its own timezone. Marlow & Finch uses `Asia/Karachi`, so the weekly report is Monday 08:00 PKT.
+`vercel.json` calls `GET /api/cron` once a day at 03:00 UTC with `Authorization: Bearer CRON_SECRET`. If the secret is unset, the route returns 503. The job looks up the most recent schedule slot for each live workflow, in that workspace's timezone. The slot key is unchanged, so the same Monday report is not created twice. Marlow & Finch uses `Asia/Karachi`, so the weekly report is Monday 08:00 PKT. A wait step also resumes when the job runs, or when the run is opened after its resume time. An hourly schedule only receives the latest hour at that daily check.
 
 Owners can build and publish, change connections, and invite people. Operators can run workflows and work the queues. Viewers can read. A user in Cedar Home Services cannot open Marlow records by URL or API.
